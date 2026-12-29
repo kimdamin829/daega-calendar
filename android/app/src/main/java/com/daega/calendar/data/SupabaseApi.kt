@@ -12,10 +12,12 @@ import java.util.concurrent.TimeUnit
 object SupabaseApi {
     private val client = OkHttpClient.Builder()
         .connectTimeout(5, TimeUnit.SECONDS)
-        .readTimeout(5, TimeUnit.SECONDS)
+        .readTimeout(10, TimeUnit.SECONDS)
         .build()
 
     private val dateFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
+    private const val FETCH_PAGE_SIZE = 1000
+    private const val FETCH_MAX_PAGES = 50
 
     val isConfigured: Boolean
         get() = BuildConfig.SUPABASE_URL.isNotBlank() && BuildConfig.SUPABASE_ANON_KEY.isNotBlank()
@@ -25,21 +27,48 @@ object SupabaseApi {
 
         val start = month.atDay(1).format(dateFormatter)
         val end = month.atEndOfMonth().format(dateFormatter)
+        val rows = mutableListOf<Reservation>()
+        var from = 0
+
+        repeat(FETCH_MAX_PAGES) {
+            val page = fetchReservationPage(start, end, from, from + FETCH_PAGE_SIZE - 1)
+            if (page.isEmpty()) {
+                return rows.filter { it.storeId == BuildConfig.STORE_ID }
+            }
+            if (from > 0 && rows.first().id == page.first().id) {
+                throw IllegalStateException("예약 데이터를 이어서 불러오지 못했습니다.")
+            }
+            rows.addAll(page)
+            from += page.size
+        }
+
+        throw IllegalStateException("예약 데이터를 이어서 불러오지 못했습니다.")
+    }
+
+    private fun fetchReservationPage(
+        start: String,
+        end: String,
+        from: Int,
+        to: Int,
+    ): List<Reservation> {
         val baseUrl = BuildConfig.SUPABASE_URL.trimEnd('/')
         val url =
             "$baseUrl/rest/v1/reservations" +
-                "?select=id,date,time,adult_count,child_count,infant_count,party_separator,guest_name,seat,memo,color,start_minutes,duration_minutes,created_at" +
+                "?select=id,store_id,date,time,adult_count,child_count,infant_count,party_separator,guest_name,seat,memo,color,start_minutes,duration_minutes,created_at" +
                 "&store_id=eq.${BuildConfig.STORE_ID}" +
                 "&date=gte.$start" +
                 "&date=lte.$end" +
                 "&order=date.asc" +
-                "&order=start_minutes.asc"
+                "&order=start_minutes.asc" +
+                "&order=id.asc"
 
         val request = Request.Builder()
             .url(url)
             .header("apikey", BuildConfig.SUPABASE_ANON_KEY)
             .header("Authorization", "Bearer ${BuildConfig.SUPABASE_ANON_KEY}")
             .header("Accept", "application/json")
+            .header("Range", "$from-$to")
+            .header("Prefer", "count=exact")
             .get()
             .build()
 
@@ -57,6 +86,7 @@ object SupabaseApi {
 
     private fun parseReservation(json: JSONObject) = Reservation(
         id = json.getString("id"),
+        storeId = json.optString("store_id", ""),
         date = json.getString("date"),
         time = json.optString("time", "00:00:00"),
         guestName = json.optString("guest_name", ""),

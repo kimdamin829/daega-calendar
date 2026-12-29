@@ -1,0 +1,31 @@
+<variant
+    name="suncheonRelease"
+    package="com.daega.calendar"
+    minSdkVersion="26"
+    targetSdkVersion="35"
+    mergedManifest="build/intermediates/merged_manifest/suncheonRelease/processSuncheonReleaseMainManifest/AndroidManifest.xml"
+    proguardFiles="build/intermediates/default_proguard_files/global/proguard-android-optimize.txt-8.7.3:proguard-rules.pro"
+    partialResultsDir="build/intermediates/lint_vital_partial_results/suncheonRelease/lintVitalAnalyzeSuncheonRelease/out"
+    desugaredMethodsFiles="/private/var/folders/tl/pq9w722d33d2xs060sj521080000gn/T/cursor-sandbox-cache/2af4cece63bb33135b609fc07699a2f8/gradle/caches/8.9/transforms/5869244a68343184ef9602553f00df0c/transformed/D8BackportedDesugaredMethods.txt">
+  <buildFeatures
+      namespacing="REQUIRED"/>
+  <sourceProviders>
+    <sourceProvider
+        manifests="src/main/AndroidManifest.xml"
+        javaDirectories="src/main/java:src/suncheon/java:src/release/java:src/suncheonRelease/java:src/main/kotlin:src/suncheon/kotlin:src/release/kotlin:src/suncheonRelease/kotlin"
+        resDirectories="src/main/res:src/suncheon/res:src/release/res:src/suncheonRelease/res"
+        assetsDirectories="src/main/assets:src/suncheon/assets:src/release/assets:src/suncheonRelease/assets"/>
+  </sourceProviders>
+  <testSourceProviders>
+  </testSourceProviders>
+  <testFixturesSourceProviders>
+  </testFixturesSourceProviders>
+  <artifact
+      classOutputs="build/intermediates/javac/suncheonRelease/compileSuncheonReleaseJavaWithJavac/classes:build/tmp/kotlin-classes/suncheonRelease:build/kotlinToolingMetadata:build/intermediates/compile_and_runtime_not_namespaced_r_class_jar/suncheonRelease/processSuncheonReleaseResources/R.jar"
+      type="MAIN"
+      applicationId="com.daega.calendar"
+      generatedSourceFolders="build/generated/ap_generated_sources/suncheonRelease/out:build/generated/source/buildConfig/suncheon/release"
+      generatedResourceFolders="build/generated/res/resValues/suncheon/release"
+      desugaredMethodsFiles="/private/var/folders/tl/pq9w722d33d2xs060sj521080000gn/T/cursor-sandbox-cache/2af4cece63bb33135b609fc07699a2f8/gradle/caches/8.9/transforms/5869244a68343184ef9602553f00df0c/transformed/D8BackportedDesugaredMethods.txt">
+  </artifact>
+</variant>

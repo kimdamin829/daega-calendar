@@ -1,0 +1,54 @@
+[
+    {
+        "merged": "com.daega.calendar.app-suncheonRelease-4:/drawable_chip_bg_green.xml.flat",
+        "source": "com.daega.calendar.app-main-5:/drawable/chip_bg_green.xml"
+    },
+    {
+        "merged": "com.daega.calendar.app-suncheonRelease-4:/drawable_widget_today_circle.xml.flat",
+        "source": "com.daega.calendar.app-main-5:/drawable/widget_today_circle.xml"
+    },
+    {
+        "merged": "com.daega.calendar.app-suncheonRelease-4:/drawable_ic_launcher.xml.flat",
+        "source": "com.daega.calendar.app-main-5:/drawable/ic_launcher.xml"
+    },
+    {
+        "merged": "com.daega.calendar.app-suncheonRelease-4:/drawable_chip_bg_pink.xml.flat",
+        "source": "com.daega.calendar.app-main-5:/drawable/chip_bg_pink.xml"
+    },
+    {
+        "merged": "com.daega.calendar.app-suncheonRelease-4:/drawable_chip_bg_gray.xml.flat",
+        "source": "com.daega.calendar.app-main-5:/drawable/chip_bg_gray.xml"
+    },
+    {
+        "merged": "com.daega.calendar.app-suncheonRelease-4:/drawable_chip_bg_purple.xml.flat",
+        "source": "com.daega.calendar.app-main-5:/drawable/chip_bg_purple.xml"
+    },
+    {
+        "merged": "com.daega.calendar.app-suncheonRelease-4:/drawable_widget_surface.xml.flat",
+        "source": "com.daega.calendar.app-main-5:/drawable/widget_surface.xml"
+    },
+    {
+        "merged": "com.daega.calendar.app-suncheonRelease-4:/drawable_widget_grid_cell.xml.flat",
+        "source": "com.daega.calendar.app-main-5:/drawable/widget_grid_cell.xml"
+    },
+    {
+        "merged": "com.daega.calendar.app-suncheonRelease-4:/drawable_chip_bg_muted.xml.flat",
+        "source": "com.daega.calendar.app-main-5:/drawable/chip_bg_muted.xml"
+    },
+    {
+        "merged": "com.daega.calendar.app-suncheonRelease-4:/drawable_chip_bg_yellow.xml.flat",
+        "source": "com.daega.calendar.app-main-5:/drawable/chip_bg_yellow.xml"
+    },
+    {
+        "merged": "com.daega.calendar.app-suncheonRelease-4:/layout_widget_loading.xml.flat",
+        "source": "com.daega.calendar.app-main-5:/layout/widget_loading.xml"
+    },
+    {
+        "merged": "com.daega.calendar.app-suncheonRelease-4:/drawable_chip_bg_blue.xml.flat",
+        "source": "com.daega.calendar.app-main-5:/drawable/chip_bg_blue.xml"
+    },
+    {
+        "merged": "com.daega.calendar.app-suncheonRelease-4:/xml_calendar_widget_info.xml.flat",
+        "source": "com.daega.calendar.app-main-5:/xml/calendar_widget_info.xml"
+    }
+]

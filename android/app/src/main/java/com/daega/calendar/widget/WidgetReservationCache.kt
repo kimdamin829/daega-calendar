@@ -39,6 +39,12 @@ object WidgetReservationCache {
 
     fun get(month: YearMonth): Map<String, DaySummary>? = cache[month.cacheKey()]
 
+    fun peekForRender(context: Context, month: YearMonth): Map<String, DaySummary> {
+        val key = month.cacheKey()
+        cache[key]?.let { return it }
+        return readPersistedMonth(context.applicationContext, key).orEmpty()
+    }
+
     /** 캐시 → 디스크 → 필요 시 동기 fetch */
     suspend fun loadForRender(context: Context, month: YearMonth): Map<String, DaySummary> {
         val cached = getForRender(context, month)
@@ -51,6 +57,7 @@ object WidgetReservationCache {
     /** WebView → 캐시 즉시 반영 + 위젯 redraw (동기) */
     suspend fun applyFromWebAndRefresh(appContext: Context, json: String) {
         val payload = parsePayload(json) ?: return
+        if (payload.storeId != BuildConfig.STORE_ID) return
         val key = payload.cacheKey
         val now = System.currentTimeMillis()
         val isMountPush = payload.reason == "mount"
@@ -198,6 +205,7 @@ object WidgetReservationCache {
             val root = JSONObject(json)
             val year = root.getInt("year")
             val month = root.getInt("month")
+            val storeId = root.optString("storeId", "")
             val merge = root.optBoolean("merge", false)
             val allowEmpty = root.optBoolean("allowEmpty", false)
             val daysObj = root.getJSONObject("days")
@@ -211,6 +219,7 @@ object WidgetReservationCache {
 
             WebMonthPayload(
                 cacheKey = cacheKey(year, month),
+                storeId = storeId,
                 merge = merge,
                 allowEmpty = allowEmpty,
                 reason = root.optString("reason", ""),
@@ -274,7 +283,7 @@ object WidgetReservationCache {
         if (!force && isMonthResolved(key) && !isStale(key)) return
 
         try {
-            val reservations = withTimeoutOrNull(4_000) {
+            val reservations = withTimeoutOrNull(12_000) {
                 SupabaseApi.fetchReservationsForMonth(month)
             } ?: return
 
@@ -397,6 +406,7 @@ object WidgetReservationCache {
 
     private data class WebMonthPayload(
         val cacheKey: String,
+        val storeId: String,
         val merge: Boolean,
         val allowEmpty: Boolean,
         val reason: String,

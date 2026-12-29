@@ -1,2 +1,2 @@
 #- File Locator -
-listingFile=../../../../../branch/release/output-metadata.json
+listingFile=../../../../outputs/apk/branch/release/output-metadata.json

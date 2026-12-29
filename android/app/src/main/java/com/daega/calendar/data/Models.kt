@@ -2,6 +2,7 @@ package com.daega.calendar.data
 
 data class Reservation(
     val id: String,
+    val storeId: String,
     val date: String,
     val time: String,
     val guestName: String,

@@ -72,7 +72,7 @@ class CalendarWidget : GlanceAppWidget() {
                 val displaySummaries = if (displayMonth == month) {
                     summaries
                 } else {
-                    WidgetReservationCache.get(displayMonth).orEmpty()
+                    WidgetReservationCache.peekForRender(context, displayMonth)
                 }
                 val days = CalendarGrid.buildMonthDays(displayMonth, displaySummaries)
 

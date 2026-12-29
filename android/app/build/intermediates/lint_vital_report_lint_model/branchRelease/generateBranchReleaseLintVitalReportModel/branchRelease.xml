@@ -26,6 +26,6 @@
       applicationId="com.daega.calendar.branch"
       generatedSourceFolders="build/generated/ap_generated_sources/branchRelease/out:build/generated/source/buildConfig/branch/release"
       generatedResourceFolders="build/generated/res/resValues/branch/release"
-      desugaredMethodsFiles="/Users/kimdamin/.gradle/caches/8.9/transforms/5869244a68343184ef9602553f00df0c/transformed/D8BackportedDesugaredMethods.txt">
+      desugaredMethodsFiles="/private/var/folders/tl/pq9w722d33d2xs060sj521080000gn/T/cursor-sandbox-cache/2af4cece63bb33135b609fc07699a2f8/gradle/caches/8.9/transforms/5869244a68343184ef9602553f00df0c/transformed/D8BackportedDesugaredMethods.txt">
   </artifact>
 </variant>
