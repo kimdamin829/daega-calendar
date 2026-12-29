@@ -16,6 +16,7 @@ export function useReservationLoader(
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [hasLoaded, setHasLoaded] = useState(false);
+  const [loadOk, setLoadOk] = useState(false);
   const requestIdRef = useRef(0);
   const transformRef = useRef(transform);
   const lastLoadAtRef = useRef(0);
@@ -33,16 +34,19 @@ export function useReservationLoader(
       if (requestId !== requestIdRef.current) return;
       setReservations(next);
       setHasLoaded(true);
+      setLoadOk(true);
       lastLoadAtRef.current = Date.now();
     } catch (err) {
       if (requestId !== requestIdRef.current) return;
       setError(err instanceof Error ? err.message : LOAD_ERROR);
       setHasLoaded(true);
+      setLoadOk(false);
     }
   }, [start, end]);
 
   useEffect(() => {
     setHasLoaded(false);
+    setLoadOk(false);
     void load();
   }, [load]);
 
@@ -71,5 +75,5 @@ export function useReservationLoader(
     };
   }, [load]);
 
-  return { reservations, setReservations, error, load, hasLoaded };
+  return { reservations, setReservations, error, load, hasLoaded, loadOk };
 }

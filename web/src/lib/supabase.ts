@@ -32,24 +32,47 @@ function normalizeReservationRow(row: Reservation): Reservation {
   };
 }
 
+/** PostgREST 기본 max-rows. 한 페이지를 넘기면 월말 예약이 잘린다. */
+const FETCH_PAGE_SIZE = 1000;
+const FETCH_MAX_PAGES = 50;
+
 export async function fetchReservationsInRange(
   start: string,
   end: string,
 ): Promise<Reservation[]> {
   if (!supabase) return [];
 
-  const { data, error } = await supabase
-    .from("reservations")
-    .select("*")
-    .eq("store_id", getStoreId())
-    .gte("date", start)
-    .lte("date", end)
-    .order("date")
-    .order("start_minutes");
+  const rows: Reservation[] = [];
+  let from = 0;
 
-  if (error) throw error;
+  for (let pageIndex = 0; pageIndex < FETCH_MAX_PAGES; pageIndex += 1) {
+    const { data, error } = await supabase
+      .from("reservations")
+      .select("*")
+      .eq("store_id", getStoreId())
+      .gte("date", start)
+      .lte("date", end)
+      .order("date")
+      .order("start_minutes")
+      .order("id")
+      .range(from, from + FETCH_PAGE_SIZE - 1);
 
-  return (data ?? []).map(normalizeReservationRow);
+    if (error) throw error;
+
+    const page = data ?? [];
+    if (page.length === 0) {
+      return rows.map(normalizeReservationRow);
+    }
+
+    if (from > 0 && rows[0]?.id === page[0]?.id) {
+      throw new Error("예약 데이터를 이어서 불러오지 못했습니다.");
+    }
+
+    rows.push(...page);
+    from += page.length;
+  }
+
+  throw new Error("예약 데이터를 이어서 불러오지 못했습니다.");
 }
 
 export async function createReservation(input: ReservationInput): Promise<Reservation> {

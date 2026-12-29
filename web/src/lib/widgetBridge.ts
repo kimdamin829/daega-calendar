@@ -1,6 +1,7 @@
 import { startOfMonth } from "date-fns";
 import type { Reservation } from "@/types/reservation";
 import { getKoreaDateKey } from "@/lib/dateUtils";
+import { getStoreId } from "@/lib/storeId";
 import {
   summarizeReservationsByDate,
   type DaySummary,
@@ -84,6 +85,7 @@ export function pushWidgetMonthSummaries(
       JSON.stringify({
         year,
         month,
+        storeId: getStoreId(),
         merge,
         allowEmpty,
         reason: options?.reason ?? "",

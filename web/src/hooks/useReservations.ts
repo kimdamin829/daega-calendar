@@ -37,7 +37,7 @@ export function useReservations(month: Date, selectedDate: Date) {
   const monthRef = useRef(month);
   monthRef.current = month;
 
-  const { reservations, setReservations, error, load, hasLoaded } = useReservationLoader(
+  const { reservations, setReservations, error, load, hasLoaded, loadOk } = useReservationLoader(
     monthStart,
     monthEnd,
     withoutOrphanPlaceholders,
@@ -97,12 +97,12 @@ export function useReservations(month: Date, selectedDate: Date) {
 
   // 서버 로드·realtime 후 위젯 동기화 (로드 전 빈 push 금지)
   useEffect(() => {
-    if (!hasLoaded) return;
+    if (!hasLoaded || !loadOk) return;
     if (Date.now() < blockMountPushUntilRef.current) return;
     if (Date.now() - lastMountPushAtRef.current < MOUNT_PUSH_THROTTLE_MS) return;
     syncWidgetFromReservations(month, reservations, { allowEmpty: true, reason: "mount" });
     lastMountPushAtRef.current = Date.now();
-  }, [hasLoaded, month, reservations]);
+  }, [hasLoaded, loadOk, month, reservations]);
 
   const dayReservations = useMemo(
     () =>
