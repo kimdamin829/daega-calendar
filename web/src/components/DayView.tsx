@@ -87,6 +87,7 @@ export function DayView({
   const [liveEditText, setLiveEditText] = useState("");
   const [pending, setPending] = useState<Reservation | null>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
+  const draggingIdRef = useRef<string | null>(null);
   const [dragOffsetY, setDragOffsetY] = useState(0);
   const [repositioningId, setRepositioningId] = useState<string | null>(null);
   const [repositionOffsetY, setRepositionOffsetY] = useState(0);
@@ -549,6 +550,7 @@ export function DayView({
   const handleSelectReservation = (id: string) => {
     blockBackdropUntilRef.current = Date.now() + 400;
     resetCreation();
+    draggingIdRef.current = null;
     setDraggingId(null);
     setDragOffsetY(0);
     resetInteractionState();
@@ -561,6 +563,7 @@ export function DayView({
     const reservation = displayReservations.find((r) => r.id === id);
     if (!reservation || id === pending?.id) return;
 
+    draggingIdRef.current = id;
     setDraggingId(id);
     dragOrigin.current = {
       clientY,
@@ -572,9 +575,16 @@ export function DayView({
   };
 
   const handleDragMove = (clientY: number) => {
-    if (!draggingId) return;
+    if (!draggingIdRef.current) return;
     dragLastClientY.current = clientY;
     blockDrag.schedule(clientY - dragOrigin.current.clientY);
+  };
+
+  const handleDragCancel = () => {
+    blockDrag.cancel();
+    draggingIdRef.current = null;
+    setDraggingId(null);
+    setDragOffsetY(0);
   };
 
   const handleDragEnd = async (id: string) => {
@@ -596,6 +606,7 @@ export function DayView({
       });
     }
 
+    draggingIdRef.current = null;
     setDraggingId(null);
     setDragOffsetY(0);
 
@@ -865,6 +876,7 @@ export function DayView({
                   onDragStart={handleDragStart}
                   onDragMove={handleDragMove}
                   onDragEnd={(id) => void handleDragEnd(id)}
+                  onDragCancel={handleDragCancel}
                   onSelect={handleSelectReservation}
                 />
               );

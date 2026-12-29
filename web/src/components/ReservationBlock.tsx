@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Reservation } from "@/types/reservation";
 import type { BlockLayout } from "@/lib/overlapLayout";
 import { durationToHeight, minutesToY } from "@/lib/dayGrid";
@@ -19,6 +19,7 @@ interface ReservationBlockProps {
   onDragStart: (id: string, clientY: number) => void;
   onDragMove: (clientY: number) => void;
   onDragEnd: (id: string) => void;
+  onDragCancel: () => void;
   onSelect: (id: string) => void;
 }
 
@@ -41,14 +42,17 @@ export function ReservationBlock({
   onDragStart,
   onDragMove,
   onDragEnd,
+  onDragCancel,
   onSelect,
 }: ReservationBlockProps) {
+  const blockRef = useRef<HTMLDivElement>(null);
   const pointerStart = useRef({ x: 0, y: 0 });
   const dragStarted = useRef(false);
   const didDragRef = useRef(false);
   const didScrollRef = useRef(false);
   const touchLongPressReady = useRef(false);
   const longPressTimerRef = useRef<number | null>(null);
+  const activePointerIdRef = useRef<number | null>(null);
   const [lockTouchScroll, setLockTouchScroll] = useState(false);
   const colorStyles = getColorStyles(reservation.color);
   const displayText = useMemo(
@@ -63,8 +67,54 @@ export function ReservationBlock({
   const leftPercent = layout.column * widthPercent;
   const isMoving = isDragging || isRepositioning;
 
+  const clearLongPressTimer = () => {
+    if (longPressTimerRef.current !== null) {
+      window.clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  };
+
+  const capturePointer = (pointerId: number) => {
+    const node = blockRef.current;
+    if (!node || node.hasPointerCapture(pointerId)) return;
+    try {
+      node.setPointerCapture(pointerId);
+    } catch {
+      // Ignore capture failures from synthetic or already-released pointers.
+    }
+  };
+
+  const releasePointer = (pointerId: number) => {
+    const node = blockRef.current;
+    if (!node?.hasPointerCapture(pointerId)) return;
+    node.releasePointerCapture(pointerId);
+  };
+
+  const armTouchDrag = (pointerId: number) => {
+    touchLongPressReady.current = true;
+    setLockTouchScroll(true);
+    capturePointer(pointerId);
+  };
+
+  useEffect(() => {
+    const node = blockRef.current;
+    if (!node) return;
+
+    const preventScrollWhileDragging = (event: TouchEvent) => {
+      if (touchLongPressReady.current || dragStarted.current) {
+        event.preventDefault();
+      }
+    };
+
+    node.addEventListener("touchmove", preventScrollWhileDragging, { passive: false });
+    return () => {
+      node.removeEventListener("touchmove", preventScrollWhileDragging);
+    };
+  }, []);
+
   return (
     <div
+      ref={blockRef}
       role="button"
       tabIndex={0}
       style={{
@@ -85,6 +135,7 @@ export function ReservationBlock({
             ? "z-20 shadow-md"
             : "z-10 cursor-grab hover:shadow",
         isDragging ? "cursor-grabbing opacity-90" : "",
+        lockTouchScroll && !isDragging ? "ring-2 ring-gcal-blue/40" : "",
         isPending || isEditing || !displayText ? "border-2 border-dashed" : "",
         isEditing ? "ring-2 ring-gcal-blue/50" : "",
         isPending ? "ring-2 ring-gcal-blue/30" : "",
@@ -95,16 +146,16 @@ export function ReservationBlock({
         dragStarted.current = false;
         didDragRef.current = false;
         didScrollRef.current = false;
+        activePointerIdRef.current = event.pointerId;
         setLockTouchScroll(false);
         touchLongPressReady.current = event.pointerType !== "touch";
+        clearLongPressTimer();
 
         if (event.pointerType === "touch") {
-          if (longPressTimerRef.current !== null) {
-            window.clearTimeout(longPressTimerRef.current);
-          }
+          const pointerId = event.pointerId;
           longPressTimerRef.current = window.setTimeout(() => {
-            touchLongPressReady.current = true;
             longPressTimerRef.current = null;
+            armTouchDrag(pointerId);
           }, TOUCH_LONG_PRESS_MS);
         }
       }}
@@ -119,10 +170,7 @@ export function ReservationBlock({
           // Long-press 전에 손가락이 움직이면 드래그를 취소해 스크롤/핀치 우선.
           if (distance > DRAG_THRESHOLD) {
             didScrollRef.current = true;
-            if (longPressTimerRef.current !== null) {
-              window.clearTimeout(longPressTimerRef.current);
-              longPressTimerRef.current = null;
-            }
+            clearLongPressTimer();
           }
           return;
         }
@@ -131,25 +179,22 @@ export function ReservationBlock({
           dragStarted.current = true;
           didDragRef.current = true;
           setLockTouchScroll(true);
-          event.currentTarget.setPointerCapture(event.pointerId);
+          capturePointer(event.pointerId);
           onDragStart(reservation.id, event.clientY);
         }
 
         if (dragStarted.current) {
+          event.preventDefault();
           onDragMove(event.clientY);
         }
       }}
       onPointerUp={(event) => {
         event.stopPropagation();
-        if (longPressTimerRef.current !== null) {
-          window.clearTimeout(longPressTimerRef.current);
-          longPressTimerRef.current = null;
-        }
+        clearLongPressTimer();
         touchLongPressReady.current = false;
+        activePointerIdRef.current = null;
         setLockTouchScroll(false);
-        if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-          event.currentTarget.releasePointerCapture(event.pointerId);
-        }
+        releasePointer(event.pointerId);
 
         const wasDrag = dragStarted.current;
         dragStarted.current = false;
@@ -168,16 +213,17 @@ export function ReservationBlock({
         onSelect(reservation.id);
       }}
       onPointerCancel={(event) => {
-        if (longPressTimerRef.current !== null) {
-          window.clearTimeout(longPressTimerRef.current);
-          longPressTimerRef.current = null;
-        }
+        clearLongPressTimer();
         touchLongPressReady.current = false;
+        activePointerIdRef.current = null;
         setLockTouchScroll(false);
-        if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-          event.currentTarget.releasePointerCapture(event.pointerId);
-        }
+        releasePointer(event.pointerId);
+
+        const wasDrag = dragStarted.current;
         dragStarted.current = false;
+        if (wasDrag) {
+          onDragCancel();
+        }
       }}
       onKeyDown={(event) => {
         if (event.key === "Enter" || event.key === " ") {
