@@ -26,7 +26,7 @@ interface ReservationBlockProps {
 const DRAG_THRESHOLD = 10;
 const TOUCH_DRAG_THRESHOLD = 2;
 const HORIZONTAL_GAP = 4;
-const TOUCH_LONG_PRESS_MS = 500;
+const TOUCH_LONG_PRESS_MS = 300;
 
 export function ReservationBlock({
   reservation,
