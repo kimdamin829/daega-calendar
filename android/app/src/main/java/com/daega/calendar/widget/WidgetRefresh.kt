@@ -52,7 +52,10 @@ object WidgetRefresh {
             networkSyncRunnable = null
             scope.launch {
                 try {
-                    WidgetReservationCache.syncMissingMonths(appContext)
+                    WidgetReservationCache.syncMissingMonths(
+                        context = appContext,
+                        forceRefreshVisible = true,
+                    )
                 } catch (_: Exception) {
                 }
             }
@@ -71,7 +74,7 @@ object WidgetRefresh {
             try {
                 WidgetReservationCache.syncMissingMonths(
                     context = appContext,
-                    forceRefreshVisible = false,
+                    forceRefreshVisible = true,
                     updateAfterSync = false,
                 )
                 updateUi(appContext)
@@ -141,7 +144,10 @@ class WidgetRefreshWorker(
 ) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         return try {
-            WidgetReservationCache.syncMissingMonths(applicationContext)
+            WidgetReservationCache.syncMissingMonths(
+                context = applicationContext,
+                forceRefreshVisible = true,
+            )
             Result.success()
         } catch (_: Exception) {
             Result.retry()
@@ -155,7 +161,10 @@ class WidgetPollWorker(
 ) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         return try {
-            WidgetReservationCache.syncMissingMonths(applicationContext)
+            WidgetReservationCache.syncMissingMonths(
+                context = applicationContext,
+                forceRefreshVisible = true,
+            )
             WidgetRefresh.schedulePoll(applicationContext)
             Result.success()
         } catch (_: Exception) {

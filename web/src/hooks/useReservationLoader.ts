@@ -18,26 +18,41 @@ export function useReservationLoader(
   const [hasLoaded, setHasLoaded] = useState(false);
   const [loadOk, setLoadOk] = useState(false);
   const requestIdRef = useRef(0);
+  const localMutationCountRef = useRef(0);
   const transformRef = useRef(transform);
   const lastLoadAtRef = useRef(0);
   transformRef.current = transform;
 
+  const beginLocalMutation = useCallback(() => {
+    localMutationCountRef.current += 1;
+    requestIdRef.current += 1;
+  }, []);
+
+  const endLocalMutation = useCallback(() => {
+    localMutationCountRef.current = Math.max(0, localMutationCountRef.current - 1);
+  }, []);
+
   const load = useCallback(async () => {
+    if (localMutationCountRef.current > 0) return;
+
     const requestId = ++requestIdRef.current;
     setError(null);
 
     try {
       const data = await fetchReservationsInRange(start, end);
       if (requestId !== requestIdRef.current) return;
+      if (localMutationCountRef.current > 0) return;
 
       const next = transformRef.current ? await transformRef.current(data) : data;
       if (requestId !== requestIdRef.current) return;
+      if (localMutationCountRef.current > 0) return;
       setReservations(next);
       setHasLoaded(true);
       setLoadOk(true);
       lastLoadAtRef.current = Date.now();
     } catch (err) {
       if (requestId !== requestIdRef.current) return;
+      if (localMutationCountRef.current > 0) return;
       setError(err instanceof Error ? err.message : LOAD_ERROR);
       setHasLoaded(true);
       setLoadOk(false);
@@ -75,5 +90,14 @@ export function useReservationLoader(
     };
   }, [load]);
 
-  return { reservations, setReservations, error, load, hasLoaded, loadOk };
+  return {
+    reservations,
+    setReservations,
+    error,
+    load,
+    hasLoaded,
+    loadOk,
+    beginLocalMutation,
+    endLocalMutation,
+  };
 }

@@ -37,11 +37,25 @@ export function useReservations(month: Date, selectedDate: Date) {
   const monthRef = useRef(month);
   monthRef.current = month;
 
-  const { reservations, setReservations, error, load, hasLoaded, loadOk } = useReservationLoader(
+  const {
+    reservations,
+    setReservations,
+    error,
+    load,
+    hasLoaded,
+    loadOk,
+    beginLocalMutation,
+    endLocalMutation,
+  } = useReservationLoader(
     monthStart,
     monthEnd,
     withoutOrphanPlaceholders,
   );
+
+  const finishLocalMutation = useCallback(async () => {
+    endLocalMutation();
+    await load();
+  }, [endLocalMutation, load]);
 
   const reservationsRef = useRef(reservations);
   reservationsRef.current = reservations;
@@ -123,26 +137,31 @@ export function useReservations(month: Date, selectedDate: Date) {
       if (ongoing) return ongoing;
 
       const promise = (async () => {
-        const existing = reservationsRef.current.find((reservation) => reservation.id === draft.id);
-        const optimistic = previewReservationContentFromRaw(
-          draft,
-          raw,
-          selectedDateKey,
-          existing,
-        );
-        applyLocalChange((prev) => replaceDraftInList(prev, draft.id, optimistic), "save:optimistic", selectedDateKey);
+        beginLocalMutation();
+        try {
+          const existing = reservationsRef.current.find((reservation) => reservation.id === draft.id);
+          const optimistic = previewReservationContentFromRaw(
+            draft,
+            raw,
+            selectedDateKey,
+            existing,
+          );
+          applyLocalChange((prev) => replaceDraftInList(prev, draft.id, optimistic), "save:optimistic", selectedDateKey);
 
-        const saved = await saveReservationContentToDb(
-          draft,
-          raw,
-          selectedDateKey,
-          existing,
-        );
-        const base = reservationsRef.current;
-        const nextAfterSave = replaceDraftInList(base, draft.id, saved);
-        setAndPushNow(nextAfterSave, "save:success", saved.date);
-        refreshWidgetInBackground();
-        return saved;
+          const saved = await saveReservationContentToDb(
+            draft,
+            raw,
+            selectedDateKey,
+            existing,
+          );
+          const base = reservationsRef.current;
+          const nextAfterSave = replaceDraftInList(base, draft.id, saved);
+          setAndPushNow(nextAfterSave, "save:success", saved.date);
+          refreshWidgetInBackground();
+          return saved;
+        } finally {
+          await finishLocalMutation();
+        }
       })();
 
       inflightSavesRef.current.set(draft.id, promise);
@@ -154,11 +173,12 @@ export function useReservations(month: Date, selectedDate: Date) {
 
       return promise;
     },
-    [applyLocalChange, selectedDateKey, setAndPushNow],
+    [applyLocalChange, beginLocalMutation, finishLocalMutation, selectedDateKey, setAndPushNow],
   );
 
   const updatePosition = useCallback(
     async (id: string, startMinutes: number, durationMinutes: number) => {
+      beginLocalMutation();
       applyLocalChange((prev) =>
         prev.map((reservation) =>
           reservation.id === id
@@ -178,15 +198,16 @@ export function useReservations(month: Date, selectedDate: Date) {
         );
         setAndPushNow(nextAfterSave, "position:success", updated.date);
         refreshWidgetInBackground();
-      } catch {
-        await load();
+      } finally {
+        await finishLocalMutation();
       }
     },
-    [applyLocalChange, load, setAndPushNow],
+    [applyLocalChange, beginLocalMutation, finishLocalMutation, setAndPushNow],
   );
 
   const updateColor = useCallback(
     async (id: string, color: ReservationColor | null) => {
+      beginLocalMutation();
       applyLocalChange((prev) =>
         prev.map((reservation) =>
           reservation.id === id ? { ...reservation, color } : reservation,
@@ -201,16 +222,17 @@ export function useReservations(month: Date, selectedDate: Date) {
         );
         setAndPushNow(nextAfterSave, "color:success", updated.date);
         refreshWidgetInBackground();
-      } catch {
-        await load();
+      } finally {
+        await finishLocalMutation();
       }
     },
-    [applyLocalChange, load, setAndPushNow],
+    [applyLocalChange, beginLocalMutation, finishLocalMutation, setAndPushNow],
   );
 
   const remove = useCallback(
     async (id: string) => {
       const target = reservationsRef.current.find((reservation) => reservation.id === id);
+      beginLocalMutation();
       applyLocalChange((prev) => prev.filter((reservation) => reservation.id !== id), "delete:optimistic", target?.date);
 
       try {
@@ -218,11 +240,11 @@ export function useReservations(month: Date, selectedDate: Date) {
         const nextAfterDelete = reservationsRef.current.filter((reservation) => reservation.id !== id);
         setAndPushNow(nextAfterDelete, "delete:success", target?.date);
         refreshWidgetInBackground();
-      } catch {
-        await load();
+      } finally {
+        await finishLocalMutation();
       }
     },
-    [applyLocalChange, load, setAndPushNow],
+    [applyLocalChange, beginLocalMutation, finishLocalMutation, setAndPushNow],
   );
 
   return {

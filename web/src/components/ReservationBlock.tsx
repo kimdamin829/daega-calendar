@@ -1,4 +1,4 @@
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { Reservation } from "@/types/reservation";
 import type { BlockLayout } from "@/lib/overlapLayout";
 import { durationToHeight, minutesToY } from "@/lib/dayGrid";
@@ -25,7 +25,7 @@ interface ReservationBlockProps {
 const DRAG_THRESHOLD = 10;
 const TOUCH_DRAG_THRESHOLD = 2;
 const HORIZONTAL_GAP = 4;
-const TOUCH_LONG_PRESS_MS = 180;
+const TOUCH_LONG_PRESS_MS = 500;
 
 export function ReservationBlock({
   reservation,
@@ -46,8 +46,10 @@ export function ReservationBlock({
   const pointerStart = useRef({ x: 0, y: 0 });
   const dragStarted = useRef(false);
   const didDragRef = useRef(false);
+  const didScrollRef = useRef(false);
   const touchLongPressReady = useRef(false);
   const longPressTimerRef = useRef<number | null>(null);
+  const [lockTouchScroll, setLockTouchScroll] = useState(false);
   const colorStyles = getColorStyles(reservation.color);
   const displayText = useMemo(
     () => (isEditing ? liveText : formatReservationDisplay(reservation)),
@@ -74,7 +76,8 @@ export function ReservationBlock({
         willChange: isMoving ? "transform" : undefined,
       }}
       className={[
-        "absolute overflow-hidden rounded border px-2 py-1 text-left text-sm shadow-sm touch-none touch-manipulation",
+        "absolute overflow-hidden rounded border px-2 py-1 text-left text-sm shadow-sm",
+        lockTouchScroll || isDragging || isRepositioning ? "touch-none" : "touch-pan-y",
         colorStyles.block,
         isMoving
           ? "z-30 shadow-md"
@@ -91,6 +94,8 @@ export function ReservationBlock({
         pointerStart.current = { x: event.clientX, y: event.clientY };
         dragStarted.current = false;
         didDragRef.current = false;
+        didScrollRef.current = false;
+        setLockTouchScroll(false);
         touchLongPressReady.current = event.pointerType !== "touch";
 
         if (event.pointerType === "touch") {
@@ -112,9 +117,12 @@ export function ReservationBlock({
 
         if (event.pointerType === "touch" && !touchLongPressReady.current) {
           // Long-press 전에 손가락이 움직이면 드래그를 취소해 스크롤/핀치 우선.
-          if (distance > DRAG_THRESHOLD && longPressTimerRef.current !== null) {
-            window.clearTimeout(longPressTimerRef.current);
-            longPressTimerRef.current = null;
+          if (distance > DRAG_THRESHOLD) {
+            didScrollRef.current = true;
+            if (longPressTimerRef.current !== null) {
+              window.clearTimeout(longPressTimerRef.current);
+              longPressTimerRef.current = null;
+            }
           }
           return;
         }
@@ -122,6 +130,7 @@ export function ReservationBlock({
         if (!dragStarted.current && distance > dragThreshold) {
           dragStarted.current = true;
           didDragRef.current = true;
+          setLockTouchScroll(true);
           event.currentTarget.setPointerCapture(event.pointerId);
           onDragStart(reservation.id, event.clientY);
         }
@@ -137,6 +146,7 @@ export function ReservationBlock({
           longPressTimerRef.current = null;
         }
         touchLongPressReady.current = false;
+        setLockTouchScroll(false);
         if (event.currentTarget.hasPointerCapture(event.pointerId)) {
           event.currentTarget.releasePointerCapture(event.pointerId);
         }
@@ -150,8 +160,9 @@ export function ReservationBlock({
       }}
       onClick={(event) => {
         event.stopPropagation();
-        if (didDragRef.current) {
+        if (didDragRef.current || didScrollRef.current) {
           didDragRef.current = false;
+          didScrollRef.current = false;
           return;
         }
         onSelect(reservation.id);
@@ -162,6 +173,7 @@ export function ReservationBlock({
           longPressTimerRef.current = null;
         }
         touchLongPressReady.current = false;
+        setLockTouchScroll(false);
         if (event.currentTarget.hasPointerCapture(event.pointerId)) {
           event.currentTarget.releasePointerCapture(event.pointerId);
         }

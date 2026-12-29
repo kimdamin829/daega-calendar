@@ -36,6 +36,7 @@ object WidgetReservationCache {
     private const val PERSIST_KEY_PREFIX = "month_json:"
     private const val PERSIST_TS_PREFIX = "month_ts:"
     private const val STALE_MS = 30_000L
+    private const val FETCH_TIMEOUT_MS = 30_000L
 
     fun get(month: YearMonth): Map<String, DaySummary>? = cache[month.cacheKey()]
 
@@ -49,6 +50,9 @@ object WidgetReservationCache {
     suspend fun loadForRender(context: Context, month: YearMonth): Map<String, DaySummary> {
         val cached = getForRender(context, month)
         if (cached.isNotEmpty() || !SupabaseApi.isConfigured) return cached
+
+        val key = month.cacheKey()
+        if (confirmedEmptyMonths.contains(key) && !isStale(key)) return cached
 
         ensureMonthCached(context.applicationContext, month, force = true)
         return getForRender(context, month)
@@ -128,7 +132,7 @@ object WidgetReservationCache {
         val fetchTargets = mutableListOf<YearMonth>()
         for (month in visibleMonths) {
             val key = month.cacheKey()
-            val shouldFetch = if (forceRefreshVisible) true else !isMonthResolved(key)
+            val shouldFetch = forceRefreshVisible || !isMonthResolved(key) || isStale(key)
             if (shouldFetch) fetchTargets.add(month)
         }
 
@@ -280,27 +284,22 @@ object WidgetReservationCache {
         force: Boolean,
     ) {
         val key = month.cacheKey()
+        if (!SupabaseApi.isConfigured) return
         if (!force && isMonthResolved(key) && !isStale(key)) return
 
         try {
-            val reservations = withTimeoutOrNull(12_000) {
+            val reservations = withTimeoutOrNull(FETCH_TIMEOUT_MS) {
                 SupabaseApi.fetchReservationsForMonth(month)
             } ?: return
 
-            val fetched = MonthSummary.summarizeByDate(reservations)
-            if (fetched.isEmpty()) {
-                // WebView push로 채워 둔 캐시는 유지
-                if (cache[key]?.isNotEmpty() == true) {
-                    cacheUpdatedAt[key] = System.currentTimeMillis()
-                    confirmedEmptyMonths.remove(key)
-                    return
-                }
-                // 네트워크 0건은 확정하지 않음 — 잘못된 빈 응답·설정 오류 후에도 재시도 가능
-                confirmedEmptyMonths.remove(key)
-            } else {
-                putMonthSummaries(appContext, key, fetched, fromNetwork = true)
-                confirmedEmptyMonths.remove(key)
+            if (reservations.isEmpty()) {
+                putMonthSummaries(appContext, key, emptyMap(), fromNetwork = true)
+                return
             }
+
+            val fetched = MonthSummary.summarizeByDate(reservations)
+            putMonthSummaries(appContext, key, fetched, fromNetwork = true)
+            confirmedEmptyMonths.remove(key)
         } catch (_: Exception) {
             // 네트워크 오류 — 기존 캐시 유지
         }
